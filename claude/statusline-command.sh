@@ -14,6 +14,9 @@ branch=$(git -C "$cwd" --no-optional-locks symbolic-ref --short HEAD 2>/dev/null
 # --- Model ---
 model=$(echo "$input" | jq -r '.model.display_name // ""')
 
+# --- Reasoning effort (absent when the model has no effort setting) ---
+effort=$(echo "$input" | jq -r '.effort.level // empty')
+
 # --- Context usage ---
 used=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
 
@@ -23,7 +26,7 @@ week_pct=$(echo "$input" | jq -r '.rate_limits.seven_day.used_percentage // empt
 five_reset=$(echo "$input" | jq -r '.rate_limits.five_hour.resets_at // empty')
 week_reset=$(echo "$input" | jq -r '.rate_limits.seven_day.resets_at // empty')
 
-# Build output — dir [branch] · model · ctx · rate limits
+# Build output — line 1: dir (branch) model effort ctx; line 2: rate limits
 printf "\033[34m%s\033[0m" "$dir"
 
 if [ -n "$branch" ]; then
@@ -32,6 +35,10 @@ fi
 
 if [ -n "$model" ]; then
   printf " \033[35m%s\033[0m" "$model"
+fi
+
+if [ -n "$effort" ]; then
+  printf " \033[2;35m%s\033[0m" "$effort"
 fi
 
 if [ -n "$used" ]; then
@@ -114,7 +121,7 @@ if [ -n "$five_pct" ] || [ -n "$week_pct" ]; then
   five_cells=$(filled_cells "$five")
   week_cells=$(filled_cells "$week")
 
-  printf " "
+  printf "\n"
   for (( i = 0; i < BAR_WIDTH; i++ )); do
     fg=$TRACK; bg=$TRACK
     [ -n "$five_pct" ] && [ "$i" -lt "$five_cells" ] && fg=$five_color
