@@ -8,15 +8,6 @@ NVIM_SRC="$DOTFILES_DIR/nvim"
 NVIM_DST="$HOME/.config/nvim"
 GHOSTTY_SRC="$DOTFILES_DIR/ghostty"
 GHOSTTY_DST="$HOME/.config/ghostty"
-TUIOS_SRC="$DOTFILES_DIR/tuios"
-# tuios uses the OS config dir: ~/Library/Application Support on macOS, $XDG_CONFIG_HOME elsewhere
-if command -v tuios >/dev/null 2>&1; then
-  TUIOS_DST="$(dirname "$(tuios config path)")"
-elif [[ "$(uname)" == "Darwin" ]]; then
-  TUIOS_DST="$HOME/Library/Application Support/tuios"
-else
-  TUIOS_DST="${XDG_CONFIG_HOME:-$HOME/.config}/tuios"
-fi
 
 # Colours
 GREEN='\033[0;32m'
@@ -51,11 +42,38 @@ make_link() {
   log "Linked: $dst → $src"
 }
 
-# ── settings.json (generated from template — contains $HOME path) ────────────
+# The status line script and the settings merge below both need jq
+if ! command -v jq >/dev/null 2>&1; then
+  warn "jq is required: install it (macOS: brew install jq) and run this again"
+  exit 1
+fi
+
+mkdir -p "$CLAUDE_DST"
+
+# ── settings.json (merged from template — contains $HOME path) ───────────────
+# Keeps whatever this machine already has (plugins, hooks, permissions); the
+# template only fills in missing keys, except statusLine, which it always sets.
 SETTINGS_DST="$CLAUDE_DST/settings.json"
-backup_if_file "$SETTINGS_DST"
-sed "s|__HOME__|$HOME|g" "$CLAUDE_SRC/settings.json.template" > "$SETTINGS_DST"
-log "Generated: $SETTINGS_DST"
+template="$(sed "s|__HOME__|$HOME|g" "$CLAUDE_SRC/settings.json.template")"
+if [[ -s "$SETTINGS_DST" ]]; then
+  if ! current="$(jq -S . "$SETTINGS_DST")"; then
+    warn "Not valid JSON, left alone: $SETTINGS_DST"
+    exit 1
+  fi
+  merged="$(jq --argjson t "$template" '($t * .) + {statusLine: $t.statusLine}' "$SETTINGS_DST")"
+  if [[ "$(jq -S . <<<"$merged")" == "$current" ]]; then
+    log "Already up to date: $SETTINGS_DST"
+  else
+    settings_backup="${SETTINGS_DST}.bak.$(date +%Y%m%d%H%M%S)"
+    cp "$SETTINGS_DST" "$settings_backup"
+    warn "Backed up: $SETTINGS_DST → $settings_backup"
+    printf '%s\n' "$merged" > "$SETTINGS_DST"
+    log "Merged into: $SETTINGS_DST"
+  fi
+else
+  printf '%s\n' "$template" > "$SETTINGS_DST"
+  log "Generated: $SETTINGS_DST"
+fi
 
 # ── symlinked files ──────────────────────────────────────────────────────────
 make_link "$CLAUDE_SRC/keybindings.json"        "$CLAUDE_DST/keybindings.json"
@@ -101,11 +119,3 @@ mkdir -p "$GHOSTTY_DST"
 make_link "$GHOSTTY_SRC/config" "$GHOSTTY_DST/config"
 
 log "Done. Ghostty config is in sync."
-
-# ════════════════════════════════════════════════════════════════════════════
-# TUIOS
-# ════════════════════════════════════════════════════════════════════════════
-mkdir -p "$TUIOS_DST"
-make_link "$TUIOS_SRC/config.toml" "$TUIOS_DST/config.toml"
-
-log "Done. TUIOS config is in sync."
