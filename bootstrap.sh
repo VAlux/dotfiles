@@ -102,13 +102,6 @@ fi
 make_link "$CLAUDE_SRC/keybindings.json"        "$CLAUDE_DST/keybindings.json"
 make_link "$CLAUDE_SRC/statusline-command.sh"   "$CLAUDE_DST/statusline-command.sh"
 
-# ── scripts directory ────────────────────────────────────────────────────────
-mkdir -p "$CLAUDE_DST/scripts"
-for script in "$CLAUDE_SRC/scripts/"*; do
-  [[ -f "$script" ]] || continue
-  make_link "$script" "$CLAUDE_DST/scripts/$(basename "$script")"
-done
-
 log "Done. Claude Code config is in sync."
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -135,6 +128,51 @@ else
 fi
 
 log "Done. Neovim config is in sync."
+
+# ════════════════════════════════════════════════════════════════════════════
+# Font (used by Ghostty and Rex)
+# ════════════════════════════════════════════════════════════════════════════
+font_installed() {
+  local found
+  found="$(find "$HOME/Library/Fonts" /Library/Fonts "$HOME/.local/share/fonts" \
+    "$HOME/.fonts" /usr/share/fonts /usr/local/share/fonts \
+    -name 'IosevkaNerdFontMono-Regular.*' 2>/dev/null || true)"
+  [[ -n "$found" ]]
+}
+
+# Homebrew on macOS; anywhere else, or if that fails, the Nerd Fonts release
+install_font() {
+  local dir="$HOME/.local/share/fonts" tmp ok=1
+  if [[ "$(uname)" == "Darwin" ]]; then
+    dir="$HOME/Library/Fonts"
+    if command -v brew >/dev/null 2>&1 && brew install --cask font-iosevka-nerd-font; then
+      return 0
+    fi
+  fi
+
+  tmp="$(mktemp -d)" || return 1
+  if curl -fL --progress-bar -o "$tmp/font.tar.xz" \
+      https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Iosevka.tar.xz \
+    && tar -xJf "$tmp/font.tar.xz" -C "$tmp" \
+    && mkdir -p "$dir" \
+    && mv "$tmp"/IosevkaNerdFontMono-*.ttf "$dir/"; then
+    ok=0
+  fi
+  rm -rf "$tmp"
+  if [[ "$ok" -eq 0 ]] && command -v fc-cache >/dev/null 2>&1; then fc-cache -f "$dir" || true; fi
+  return "$ok"
+}
+
+if font_installed; then
+  log "Font already installed: Iosevka Nerd Font Mono"
+else
+  log "Installing Iosevka Nerd Font Mono (a download of about 90 MB)..."
+  if install_font; then
+    log "Installed font: Iosevka Nerd Font Mono"
+  else
+    warn "Could not install Iosevka Nerd Font Mono: get it from https://www.nerdfonts.com"
+  fi
+fi
 
 # ════════════════════════════════════════════════════════════════════════════
 # Ghostty
