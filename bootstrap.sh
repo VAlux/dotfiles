@@ -42,10 +42,31 @@ make_link() {
   log "Linked: $dst → $src"
 }
 
+# Install jq with whichever package manager this machine has
+install_jq() {
+  local sudo=""
+  [[ "$EUID" -eq 0 ]] || sudo="sudo"
+  if command -v brew >/dev/null 2>&1; then
+    brew install jq
+  elif command -v apt-get >/dev/null 2>&1; then
+    $sudo apt-get update && $sudo apt-get install -y jq
+  elif command -v dnf >/dev/null 2>&1; then
+    $sudo dnf install -y jq
+  elif command -v pacman >/dev/null 2>&1; then
+    $sudo pacman -S --noconfirm jq
+  else
+    warn "No supported package manager found (brew, apt-get, dnf or pacman)"
+    return 1
+  fi
+}
+
 # The status line script and the settings merge below both need jq
 if ! command -v jq >/dev/null 2>&1; then
-  warn "jq is required: install it (macOS: brew install jq) and run this again"
-  exit 1
+  log "jq not found, installing it..."
+  if ! install_jq || ! command -v jq >/dev/null 2>&1; then
+    warn "Could not install jq: install it yourself and run this again"
+    exit 1
+  fi
 fi
 
 mkdir -p "$CLAUDE_DST"
@@ -98,6 +119,7 @@ if [[ -d "$NVIM_DST" && ! -L "$NVIM_DST" ]]; then
   warn "Backing up existing directory: $NVIM_DST → $nvim_backup"
   mv "$NVIM_DST" "$nvim_backup"
 fi
+mkdir -p "$(dirname "$NVIM_DST")"
 make_link "$NVIM_SRC" "$NVIM_DST"
 
 # pack/ is excluded from dotfiles — clone manually-managed plugins if absent
