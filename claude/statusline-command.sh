@@ -26,28 +26,7 @@ week_pct=$(echo "$input" | jq -r '.rate_limits.seven_day.used_percentage // empt
 five_reset=$(echo "$input" | jq -r '.rate_limits.five_hour.resets_at // empty')
 week_reset=$(echo "$input" | jq -r '.rate_limits.seven_day.resets_at // empty')
 
-# Build output — line 1: dir (branch) model effort ctx; line 2: rate limits
-printf "\033[34m%s\033[0m" "$dir"
-
-if [ -n "$branch" ]; then
-  printf " \033[36m(%s)\033[0m" "$branch"
-fi
-
-if [ -n "$model" ]; then
-  printf " \033[35m%s\033[0m" "$model"
-fi
-
-if [ -n "$effort" ]; then
-  printf " \033[2;35m%s\033[0m" "$effort"
-fi
-
-if [ -n "$used" ]; then
-  printf " \033[33mctx:%.0f%%\033[0m" "$used"
-fi
-
-# --- Rate-limit bars ---
-# Two bars stacked in one text row: every cell is an upper-half block "▀".
-# Its foreground paints the top bar (5h), its background the bottom bar (7d).
+# --- Bars ---
 BAR_WIDTH=10
 TRACK=238 # unfilled cells
 
@@ -67,6 +46,36 @@ filled_cells() {
   echo "$c"
 }
 
+# Build output — line 1: dir (branch) model effort ctx; line 2: rate limits
+printf "\033[34m%s\033[0m" "$dir"
+
+if [ -n "$branch" ]; then
+  printf " \033[36m(%s)\033[0m" "$branch"
+fi
+
+if [ -n "$model" ]; then
+  printf " \033[35m%s\033[0m" "$model"
+fi
+
+if [ -n "$effort" ]; then
+  printf " \033[2;35m%s\033[0m" "$effort"
+fi
+
+if [ -n "$used" ]; then
+  ctx=$(printf "%.0f" "$used")
+  ctx_color=$(level_color "$ctx")
+  ctx_cells=$(filled_cells "$ctx")
+
+  printf " \033[38;5;%smctx: " "$ctx_color"
+  for (( i = 0; i < BAR_WIDTH; i++ )); do
+    fg=$TRACK
+    [ "$i" -lt "$ctx_cells" ] && fg=$ctx_color
+    printf "\033[38;5;%sm█" "$fg"
+  done
+  printf " \033[38;5;%sm%s%%\033[0m" "$ctx_color" "$ctx"
+fi
+
+# --- Rate limits ---
 # Format epoch seconds as local time (BSD date, then GNU date).
 fmt_epoch() {
   LC_ALL=C date -r "$1" "$2" 2>/dev/null || LC_ALL=C date -d "@$1" "$2" 2>/dev/null
@@ -121,6 +130,8 @@ if [ -n "$five_pct" ] || [ -n "$week_pct" ]; then
   five_cells=$(filled_cells "$five")
   week_cells=$(filled_cells "$week")
 
+  # Two bars stacked in one text row: every cell is an upper-half block "▀".
+  # Its foreground paints the top bar (5h), its background the bottom bar (7d).
   printf "\n"
   for (( i = 0; i < BAR_WIDTH; i++ )); do
     fg=$TRACK; bg=$TRACK
