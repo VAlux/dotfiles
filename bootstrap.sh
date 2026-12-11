@@ -8,6 +8,8 @@ NVIM_SRC="$DOTFILES_DIR/nvim"
 NVIM_DST="$HOME/.config/nvim"
 GHOSTTY_SRC="$DOTFILES_DIR/ghostty"
 GHOSTTY_DST="$HOME/.config/ghostty"
+REX_SRC="$DOTFILES_DIR/rex"
+REX_DST="$HOME/.config/rex"
 
 # Colours
 GREEN='\033[0;32m'
@@ -141,3 +143,22 @@ mkdir -p "$GHOSTTY_DST"
 make_link "$GHOSTTY_SRC/config" "$GHOSTTY_DST/config"
 
 log "Done. Ghostty config is in sync."
+
+# ════════════════════════════════════════════════════════════════════════════
+# Rex
+# ════════════════════════════════════════════════════════════════════════════
+mkdir -p "$REX_DST"
+make_link "$REX_SRC/init.lua" "$REX_DST/init.lua"
+
+if [[ "$(uname)" == "Darwin" ]]; then
+  "$REX_SRC/macos-preferences.sh"
+  log "Set Rex app preferences (restart Rex if its look hasn't changed)"
+fi
+
+# A running Rex server reads the file only when told to
+if command -v rex >/dev/null 2>&1; then
+  rex --autostart=false config reload >/dev/null 2>&1 \
+    || warn "Rex didn't reload its config: run 'rex config reload' once it's running"
+fi
+
+log "Done. Rex config is in sync."
