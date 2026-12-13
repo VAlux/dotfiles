@@ -87,15 +87,15 @@ local_day() {
   echo $(( ($1 + ${z:0:1}(10#${z:1:2} * 3600 + 10#${z:3:2} * 60)) / 86400 ))
 }
 
-# Time left, rounded up to the minute: "2h05m", or "45m" in the last hour.
+# Time left, rounded up to the minute: "2h 05m", or "45m" in the last hour.
 time_left() {
   local m=$(( ($1 + 59) / 60 ))
-  if [ "$m" -ge 60 ]; then printf "%dh%02dm" $(( m / 60 )) $(( m % 60 ))
+  if [ "$m" -ge 60 ]; then printf "%dh %02dm" $(( m / 60 )) $(( m % 60 ))
   else printf "%dm" "$m"
   fi
 }
 
-# When a limit resets and how long that is from now: "→15:20 (2h05m)" today,
+# When a limit resets and how long that is from now: "→15:20 (2h 05m)" today,
 # "→15 Dec (4d)" on a later date. The 5h limit always shows a time, as it can
 # cross midnight. A reset in the past gets no time left; without a valid epoch
 # this prints nothing.
