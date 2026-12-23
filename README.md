@@ -7,6 +7,7 @@ My terminal, editor and AI assistant setup, installed with one script.
 | [Ghostty](https://ghostty.org) | Terminal | [`ghostty/`](ghostty) |
 | [Rex](https://www.superlogical.com/rex/docs) | Terminal sessions, tabs and panes | [`rex/`](rex) |
 | [Neovim](https://neovim.io) + [LazyVim](https://www.lazyvim.org) | Editor | [`nvim/`](nvim) |
+| [Codex](https://developers.openai.com/codex) | AI coding assistant | [`codex/`](codex) |
 | [Claude Code](https://code.claude.com/docs/en/overview) | AI coding assistant | [`claude/`](claude) |
 
 Vim-style keys throughout, dark themes, and one font: Iosevka Nerd Font Mono.
@@ -35,6 +36,7 @@ cd ~/dotfiles
 - **Links the configs** into `~/.config` and `~/.claude`, so editing a file here changes the live setup.
 - **Backs up what it replaces**, as `<name>.bak.<date>` next to the original.
 - **Merges Claude Code settings** into yours. It sets the status line and only fills in what's missing elsewhere.
+- **Merges Codex settings** when Codex and Python 3.11 or newer are installed. It applies the tracked status line and fills in missing defaults.
 - **Installs `jq` and the font** if you don't have them.
 - **Sets the Rex theme and layout**, on macOS.
 
@@ -91,3 +93,14 @@ dotfiles (main) Opus 5.5 high ctx: ████░░░░░░ 37%
 | `Ctrl` `S` | Set the prompt aside for later |
 
 All shortcuts are in [`keybindings.json`](claude/keybindings.json).
+
+### Codex
+
+[`codex/config.toml`](codex/config.toml) tracks the model, reasoning effort,
+personality, and TUI defaults, including the Claude-style footer. Bootstrap merges
+these settings into `$CODEX_HOME/config.toml` (normally `~/.codex/config.toml`).
+To apply only the Codex configuration, run `python3.11 codex/install-config.py`
+or use a newer Python. Start a new Codex CLI session to load the footer.
+
+The installer backs up the user config when it changes. Existing preferences
+take precedence except for the status-line settings and provider registration.

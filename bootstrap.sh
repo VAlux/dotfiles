@@ -113,6 +113,19 @@ make_link "$CLAUDE_SRC/statusline-command.sh"   "$CLAUDE_DST/statusline-command.
 
 log "Done. Claude Code config is in sync."
 
+# Codex uses Python's standard TOML parser to merge the tracked config.
+if command -v codex >/dev/null 2>&1; then
+  for codex_python in python3 python3.11 python3.12 python3.13 python3.14; do
+    if "$codex_python" -c 'import tomllib' 2>/dev/null; then
+      "$codex_python" "$DOTFILES_DIR/codex/install-config.py"
+      break
+    fi
+  done
+  if ! "$codex_python" -c 'import tomllib' 2>/dev/null; then
+    warn "Codex config requires Python 3.11 or newer"
+  fi
+fi
+
 # ════════════════════════════════════════════════════════════════════════════
 # Neovim
 # ════════════════════════════════════════════════════════════════════════════

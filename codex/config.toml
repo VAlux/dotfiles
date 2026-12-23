@@ -1,0 +1,14 @@
+model = "gpt-6.2-sol"
+model_reasoning_effort = "low"
+personality = "pragmatic"
+
+[features]
+unified_exec = true
+shell_snapshot = true
+tui_extensions_statusline = true
+
+[tui]
+fullscreen_transcript = true
+status_line = ["current-dir", "git-branch", "model-with-reasoning", "context-used", "five-hour-limit", "weekly-limit"]
+status_line_use_colors = true
+status_line_provider = { server = "dotfiles-statusline", tool = "statusline" }
